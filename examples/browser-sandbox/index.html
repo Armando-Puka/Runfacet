@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory reservation sandbox</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font: 15px/1.5 system-ui, sans-serif;
+      color: light-dark(#22263a, #e8ebfb);
+      background: light-dark(#f8f8fe, #191a2b);
+    }
+    body { margin: 0; padding: 22px; }
+    main { max-width: 510px; margin: 0 auto; }
+    h1 { margin: 0; font-size: clamp(20px, 5vw, 33px); letter-spacing: -.045em; line-height: 1.15; }
+    p { margin: 7px 0 0; }
+    .card { display: grid; gap: 11px; margin-top: 17px; padding: 14px; border: 1px solid light-dark(#d6daee, #3f435f); border-radius: 9px; }
+    form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+    label { display: grid; gap: 3px; }
+    input, button { font: inherit; border-radius: 5px; min-height: 31px; }
+    input { box-sizing: border-box; width: 90px; border: 1px solid light-dark(#a7aecb, #646b93); padding-inline: 8px; }
+    button { border: 1px solid transparent; cursor: pointer; padding-inline: 11px; }
+    [type="submit"] { background: #673ac4; color: #fff; }
+    output { display: block; min-height: 1.4em; color: light-dark(#31568b, #9fc9fa); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Inventory reservation</h1>
+    <p>Try reserving 2 units, then 9. The sandbox saves a trace for each attempt.</p>
+    <section class="card" aria-label="Sample stock">
+      <strong><span id="stock">—</span> units available</strong>
+      <form novalidate>
+        <label>Quantity <input name="quantity" inputmode="numeric" value="2" maxlength="30"></label>
+        <button type="submit">Reserve stock</button>
+        <button type="button" id="reset">Reset stock</button>
+      </form>
+      <output id="outcome" aria-live="polite"></output>
+    </section>
+  </main>
+  <script type="module">
+    const form = document.querySelector('form')
+    const stock = document.querySelector('#stock')
+    const outcome = document.querySelector('#outcome')
+    const controls = [...form.querySelectorAll('button')]
+    const messages = {
+      RESERVED: 'Reserved. Trace saved.',
+      INVALID_QUANTITY: 'Enter a whole number greater than zero. Trace saved.',
+      INSUFFICIENT_STOCK: 'There is not enough stock. Trace saved.',
+    }
+    async function update(url, quantity) {
+      controls.forEach(button => { button.disabled = true })
+      try {
+        const options = url === '/reserve' ? {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ quantity }),
+        } : url === '/reset' ? { method: 'POST' } : {}
+        const response = await fetch(url, options)
+        const result = await response.json()
+        if (Number.isInteger(result.available)) stock.textContent = result.available
+        outcome.textContent = messages[result.code] ?? result.error ?? (url === '/reset' ? 'Stock reset.' : '')
+      } catch {
+        outcome.textContent = 'Could not reach the sandbox server.'
+      } finally {
+        controls.forEach(button => { button.disabled = false })
+      }
+    }
+    form.addEventListener('submit', event => {
+      event.preventDefault()
+      void update('/reserve', new FormData(form).get('quantity'))
+    })
+    document.querySelector('#reset').onclick = () => update('/reset')
+    void update('/stock')
+  </script>
+</body>
+</html>

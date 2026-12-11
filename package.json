@@ -1,0 +1,23 @@
+{
+  "name": "runfacet",
+  "productName": "Runfacet",
+  "version": "0.1.0",
+  "description": "A desktop workspace for exploring how software runs",
+  "private": true,
+  "type": "module",
+  "main": "src/main.mjs",
+  "scripts": {
+    "start": "node src/launch.cjs",
+    "test": "node --test",
+    "sandbox:example": "node examples/browser-sandbox/server.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "electron": "45.7.0"
+  },
+  "dependencies": {
+    "markdown-it": "15.0.3"
+  }
+}
