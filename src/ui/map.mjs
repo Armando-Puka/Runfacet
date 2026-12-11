@@ -152,7 +152,7 @@ export function mapDock(body, act) {
     canvas.onpointerup = canvas.onpointercancel = () => { pan = null }
     const selected = map.nodes.find(item => item.id === state.nodeId)
     const meaning = state.relation ? state.relation.reason : selected?.detail
-    const caption = el('div', 'canvas-caption', el('span', 'badge inferred', 'Source inferred'),
+    const caption = el('div', 'canvas-caption', el('span', 'badge ' + (map.provenance ?? 'inferred'), map.provenance === 'observed' ? 'Reported run' : map.provenance === 'hypothetical' ? 'Hypothetical' : 'Source inferred'),
       meaning ? el('span', '', meaning) : null, browserStep,
       selected && map.nodes.some(item => item.parent === selected.id) ?
         button('Open subsystem', () => act('scope', { id: selected.id }), { icon: 'arrow' }) : null)

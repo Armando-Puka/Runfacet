@@ -47,7 +47,8 @@ Try the [inventory example](examples/browser-sandbox/) from the Runfacet checkou
 1. Run `npm run sandbox:example` and open the Runfacet checkout as a local workspace.
 2. Paste the printed loopback URL into **App preview**, click **Connect**, then enable **Record events**.
 3. Reserve 2 units, then try 9. The first request updates the seeded stock and the second gets rejected. **Reset stock** restores the fixture.
-4. Open **Evidence → Import trace** and select a reservation JSON file printed by the server. Step through the payload, decision, and before-and-after values.
+4. For a controlled comparison, click **Run 2 and 9 from the same seed**. Open **Compare runs** in App Preview. The comparison selects the stock decision, where the results diverge.
+5. Open a run in **Run evidence** and press **Play**. Step through its payload, source, and recorded screen checkpoints. The live app stays at its current state.
 
 To adapt the example, replace the sample screen and reservation function with a development entry point for one of your project's operations. Keep trace source paths relative to the checkout that Runfacet has open.
 
@@ -55,7 +56,7 @@ If you use an agent to scaffold a project sandbox, give it one concrete operatio
 
 ## Bring runtime evidence
 
-An instrumented application or test runner can export JSON and open it with **Evidence → Import trace**. Trace provenance is supplied by the producer. The example is hypothetical and uses synthetic values.
+Instrumented preview apps can emit traces through the local browser bridge. The viewer also accepts JSON files through **Evidence → Import trace**. [Instrument a sandbox or test](docs/tracing.md). Trace provenance is supplied by the producer. The example is hypothetical and uses synthetic values.
 
 ```json
 {
@@ -80,6 +81,6 @@ The preview observes browser interactions and HTTP status metadata. Function arg
 
 ## Local data
 
-Imported checkouts are created under Electron's Runfacet user data directory and cleaned up on workspace close or normal exit. Maps, chat, preview events, and imported trace contents live in the workspace session. The preview does not collect field values, request bodies, cookies, or response bodies. Codex uses the locally signed-in CLI and sends the question and relevant repository context through that account. The browser event action passes route and event metadata when explicitly invoked.
+Imported checkouts are created under Electron's Runfacet user data directory and cleaned up on workspace close or normal exit. Maps, completed runs, and the selected comparison are stored locally per checkout and revision. Chat and browser event metadata live in the workspace session. The preview does not collect field values, request bodies, cookies, or response bodies. Codex uses the locally signed-in CLI and sends the question and relevant repository context through that account. The browser event action passes route and event metadata when explicitly invoked.
 
 Run tests with `npm test`.

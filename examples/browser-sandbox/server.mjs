@@ -56,14 +56,23 @@ const server = createServer(async (request, response) => {
       reply(400, { error: 'Quantity must be a short string.' })
       return
     }
-    const { accepted, code, remaining, trace } = reserve(quantity, available)
+    const start = body.fresh === true ? initialStock : available
+    const stream = request.headers.accept === 'application/x-ndjson'
+    const emit = packet => { if (stream) response.write(JSON.stringify(packet) + '\n') }
+    if (stream) response.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' })
+    const { accepted, code, remaining, trace } = reserve(quantity, start, step => emit({ step }))
     const file = join(traces, 'reservation-' + ++number + '.json')
     writeFileSync(file, JSON.stringify(trace, null, 2) + '\n', { mode: 0o600 })
-    available = remaining
+    if (body.fresh !== true) available = remaining
     console.log('Trace saved to ' + file)
-    reply(accepted ? 201 : code === 'INVALID_QUANTITY' ? 422 : 409, { available: remaining, code })
+    if (stream) {
+      emit({ result: { available: remaining, code } })
+      response.end()
+    } else reply(accepted ? 201 : code === 'INVALID_QUANTITY' ? 422 : 409, { available: remaining, code })
   } catch (error) {
-    if (error instanceof SyntaxError) reply(400, { error: 'Send a JSON object with a quantity.' })
+    if (response.headersSent) {
+      response.end(JSON.stringify({ error: 'The sandbox could not save its trace.' }) + '\n')
+    } else if (error instanceof SyntaxError) reply(400, { error: 'Send a JSON object with a quantity.' })
     else {
       console.error(error.message)
       reply(500, { error: 'The sandbox could not save its trace. Check the terminal.' })

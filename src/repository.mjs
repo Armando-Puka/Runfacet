@@ -187,6 +187,21 @@ export async function listExperiments(baseDir) {
   return records.filter(Boolean).sort((a, b) => b.at - a.at).slice(0, 20)
 }
 
+export async function openWorkspaceFile(workspace, value, maxBytes) {
+  const path = repositoryPath(value)
+  const target = await realpath(resolve(workspace.root, path))
+  if (relative(workspace.root, target) !== path.split('/').join(sep)) throw new Error('Choose a file directly in this checkout.')
+  const metadata = await stat(target)
+  if (!metadata.isFile() || metadata.size > maxBytes) throw new Error('The file exceeds the allowed size.')
+  const handle = await open(target, 'r')
+  try {
+    const data = Buffer.alloc(maxBytes + 1)
+    const { bytesRead } = await handle.read(data)
+    if (bytesRead > maxBytes) throw new Error('The file exceeds the allowed size.')
+    return new TextDecoder('utf-8', { fatal: true }).decode(data.subarray(0, bytesRead))
+  } finally { await handle.close() }
+}
+
 export async function resolveReference(workspace, reference) {
   if (reference?.type !== 'source') throw new Error('Choose a file or folder from this checkout.')
   const input = reference.path.replace(/\/+$/, '')

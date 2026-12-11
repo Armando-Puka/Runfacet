@@ -28,13 +28,14 @@
 <body>
   <main>
     <h1>Inventory reservation</h1>
-    <p>Try reserving 2 units, then 9. The sandbox saves a trace for each attempt.</p>
+    <p>Reserve stock, or run two cases from separate copies of the same seed.</p>
     <section class="card" aria-label="Sample stock">
       <strong><span id="stock">—</span> units available</strong>
       <form novalidate>
         <label>Quantity <input name="quantity" inputmode="numeric" value="2" maxlength="30"></label>
         <button type="submit">Reserve stock</button>
         <button type="button" id="reset">Reset stock</button>
+        <button type="button" id="compare">Run 2 and 9 from the same seed</button>
       </form>
       <output id="outcome" aria-live="polite"></output>
     </section>
@@ -49,30 +50,89 @@
       INVALID_QUANTITY: 'Enter a whole number greater than zero. Trace saved.',
       INSUFFICIENT_STOCK: 'There is not enough stock. Trace saved.',
     }
-    async function update(url, quantity) {
-      controls.forEach(button => { button.disabled = true })
+    const busy = value => controls.forEach(button => { button.disabled = value })
+    const bridge = window.runfacetTrace
+    const begin = (quantity, start) => bridge?.begin({
+      title: 'Reserve ' + quantity, operation: 'reserve-inventory', seed: 'available=' + start,
+    })
+
+    async function stockAt(url, method = 'GET') {
+      const response = await fetch(url, { method })
+      const result = await response.json()
+      stock.textContent = result.available
+      return result.available
+    }
+
+    function checkpoint(quantity) {
+      return { title: 'Inventory reservation', message: outcome.textContent || 'Processing reservation',
+        fields: [{ label: 'Quantity', value: quantity || 'Empty' }, { label: 'Available', value: stock.textContent }] }
+    }
+
+    async function execute(quantity, fresh, token) {
+      let pending = ''
       try {
-        const options = url === '/reserve' ? {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ quantity }),
-        } : url === '/reset' ? { method: 'POST' } : {}
-        const response = await fetch(url, options)
-        const result = await response.json()
-        if (Number.isInteger(result.available)) stock.textContent = result.available
-        outcome.textContent = messages[result.code] ?? result.error ?? (url === '/reset' ? 'Stock reset.' : '')
-      } catch {
-        outcome.textContent = 'Could not reach the sandbox server.'
-      } finally {
-        controls.forEach(button => { button.disabled = false })
+        const response = await fetch('/reserve', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+          body: JSON.stringify({ quantity, fresh, runId: token }),
+        })
+        for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
+          pending += chunk
+          const lines = pending.split('\n')
+          pending = lines.pop()
+          for (const line of lines.filter(Boolean)) {
+            const message = JSON.parse(line)
+            if (message.error) throw new Error(message.error)
+            if (message.step) {
+              if (message.step.after) stock.textContent = message.step.after.available
+              outcome.textContent = message.step.label
+              bridge?.step(token, { ...message.step, checkpoint: checkpoint(quantity) })
+            }
+            if (message.result) {
+              outcome.textContent = messages[message.result.code]
+              bridge?.finish(token, message.result.code)
+              return message.result.code
+            }
+          }
+        }
+        throw new Error('No reservation outcome was received.')
+      } catch (error) {
+        bridge?.finish(token, 'Incomplete', { incomplete: true })
+        throw error
       }
     }
+
+    async function run(task) {
+      busy(true)
+      try { await task() }
+      catch (error) { outcome.textContent = error.message }
+      finally { busy(false) }
+    }
+
     form.addEventListener('submit', event => {
       event.preventDefault()
-      void update('/reserve', new FormData(form).get('quantity'))
+      const quantity = new FormData(form).get('quantity')
+      void run(() => execute(quantity, false, begin(quantity, stock.textContent)))
     })
-    document.querySelector('#reset').onclick = () => update('/reset')
-    void update('/stock')
+    document.querySelector('#reset').onclick = () => run(async () => {
+      await stockAt('/reset', 'POST')
+      outcome.textContent = 'Stock reset.'
+    })
+    document.querySelector('#compare').onclick = () => run(async () => {
+      const seed = 6
+      const a = begin('2', seed), b = begin('9', seed)
+      try {
+        stock.textContent = String(seed)
+        const accepted = await execute('2', true, a)
+        stock.textContent = String(seed)
+        const blocked = await execute('9', true, b)
+        outcome.textContent = '2 units · ' + accepted + ' / 9 units · ' + blocked
+      } finally {
+        bridge?.finish(a, 'Incomplete', { incomplete: true })
+        bridge?.finish(b, 'Incomplete', { incomplete: true })
+        await stockAt('/stock')
+      }
+    })
+    void run(() => stockAt('/stock'))
   </script>
 </body>
 </html>

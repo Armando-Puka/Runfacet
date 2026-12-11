@@ -52,24 +52,7 @@ export async function validateMap(workspace, draft) {
   return { id: randomUUID(), title, nodes, edges, focus, createdAt: Date.now() }
 }
 
-export async function validateTrace(workspace, data) {
-  const evidence = new Set(['observed', 'inferred', 'hypothetical'])
-  if (data?.version !== 1 || !evidence.has(data.provenance)) throw new Error('Use a Runfacet v1 trace with observed, inferred, or hypothetical provenance.')
-  if (!shaMatches(workspace.revision, data.revision)) throw new Error('This trace was recorded for a different revision.')
-  const steps = items(data.steps, 300, 'trace steps').map(step => ({
-    label: text(step.label, 160, 'step label'),
-    detail: step.detail ? text(step.detail, 700, 'step detail') : '',
-    source: step.source ? source(step.source) : null,
-    input: step.input, output: step.output, before: step.before, after: step.after,
-  }))
-  if (!steps.length) throw new Error('This trace has no steps.')
-  await Promise.all(steps.filter(step => step.source).map(step => readSource(workspace, step.source)))
-  return { id: randomUUID(), title: text(data.title, 130, 'trace title'), provenance: data.provenance, steps }
-}
-
-function shaMatches(current, incoming) {
-  return incoming === undefined || (typeof incoming === 'string' && current === incoming)
-}
+export { validateTrace } from './traces.mjs'
 
 export function createInvestigation(repo) {
   return {
@@ -78,7 +61,7 @@ export function createInvestigation(repo) {
     maps: [], mapId: null, focus: [], scope: null, nodeId: null, source: null, directory: null, relation: null,
     messages: [], status: 'idle', codex: 'checking', detached: [],
     preview: null, capture: false, events: [], eventId: null,
-    traces: [], traceId: null, step: 0, evidence: 'source',
+    traces: [], traceId: null, step: 0, comparison: null, replay: false, playing: false, evidence: 'source',
   }
 }
 
@@ -93,9 +76,9 @@ export function selectStep(state, index) {
   if (!trace || !Number.isInteger(index) || !trace.steps[index]) return
   const step = trace.steps[index]
   const map = state.maps.find(item => item.id === state.mapId)
-  const matches = map?.nodes.filter(node =>
+  const matches = map?.nodes.filter(node => map.traceId === trace.id ? node.stepIndex === index :
     step.source && step.source.path === node.source.path &&
-    step.source.start <= node.source.end && node.source.start <= step.source.end) ?? []
+      step.source.start <= node.source.end && node.source.start <= step.source.end) ?? []
   const match = matches[0]
   Object.assign(state, { step: index, eventId: null, source: step.source, directory: null, nodeId: match?.id ?? null,
     scope: match?.parent ?? null, focus: matches.map(node => node.id), relation: null, evidence: 'run' })

@@ -1,5 +1,7 @@
 import { button, el, empty, picker } from './dom.mjs'
 import { sourceChip } from './markdown.mjs'
+import { comparisonDock, diffTable, payload, provenanceLabels } from './compare.mjs'
+import { diffValues } from '../run-comparison.mjs'
 
 function codeTokens(line) {
   const pattern = /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\/\/.*$|# .*$)|\b(const|let|async|await|new|return|function|import|from|export|if|else|class|true|false|null|undefined|type|interface|throws|throw|def|for|in)\b|\b(\d+(?:\.\d+)?)\b/g
@@ -24,52 +26,28 @@ function codeblock(source) {
     })))
 }
 
-function json(value) {
-  return JSON.stringify(value, null, 2)
-}
-
-function payload(label, value) {
-  return value === undefined ? null : el('section', 'payload', el('h3', '', label), el('pre', '', json(value)))
-}
-
-function display(value) { return value === undefined ? '—' : json(value) }
-
-function differences(before, after, path = '$', output = []) {
-  if (output.length >= 140 || json(before) === json(after)) return output
-  const isRecord = item => item !== null && typeof item === 'object'
-  if (isRecord(before) && isRecord(after) && Array.isArray(before) === Array.isArray(after)) {
-    for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
-      differences(before[key], after[key], path + '[' + JSON.stringify(key) + ']', output)
-    }
-  } else output.push([path, before, after])
-  return output
-}
-
-function diffTable(step) {
-  if (step.before === undefined && step.after === undefined) return null
-  const rows = differences(step.before, step.after)
-  if (!rows.length) return el('p', 'muted', 'State unchanged.')
-  return el('table', 'diff-table',
-    el('thead', '', el('tr', '', ['Field', 'Before', 'After'].map(name => el('th', '', name)))),
-    el('tbody', '', rows.map(([path, previous, next]) => el('tr', '',
-      el('td', 'mono', path), el('td', 'removed mono', display(previous)), el('td', 'added mono', display(next))))))
-}
-
 export function evidenceDock(body, api, act) {
   let selectedPath
   let sequence = 0
   let model
   function render(state) {
+    const scroll = model?.evidence === state.evidence ? body.querySelector('.evidence-scroll')?.scrollTop ?? 0 : 0
     model = state
     const currentRender = ++sequence
     const viewport = el('div', 'evidence-scroll')
     const tabs = el('div', 'toolbar tabs',
-      ...[['source', 'Source'], ['changes', state.repo.kind === 'pull' ? 'PR changes' : state.repo.kind === 'experiment' ? 'Experiment changes' : 'Git changes'], ['run', 'Run evidence']]
+      ...[['source', 'Source'], ['changes', state.repo.kind === 'pull' ? 'PR changes' : state.repo.kind === 'experiment' ? 'Experiment changes' : 'Git changes'], ['run', 'Run evidence'], ['compare', 'Compare']]
         .map(([id, label]) => button(label, () => act('evidence', { tab: id }),
           { className: state.evidence === id ? 'tab active' : 'tab' })),
       el('span', 'spacer'), button('Import trace', () => act('import'), { icon: 'open' }))
     body.replaceChildren(tabs, viewport)
-    const replace = children => { if (sequence === currentRender) viewport.replaceChildren(children) }
+    const restoreScroll = () => { if (sequence === currentRender) viewport.scrollTop = scroll }
+    requestAnimationFrame(restoreScroll)
+    const replace = children => {
+      if (sequence !== currentRender) return
+      viewport.replaceChildren(children)
+      restoreScroll()
+    }
     const showError = error => replace(el('p', 'error-block', error.message.replace(/^Error invoking remote method '[^']+': Error: /, '')))
     if (state.evidence === 'source') {
       if (state.directory) {
@@ -107,6 +85,10 @@ export function evidenceDock(body, api, act) {
       }).then(replace, showError)
       return
     }
+    if (state.evidence === 'compare') {
+      viewport.append(comparisonDock(state, act))
+      return
+    }
     const event = state.events.find(item => item.id === state.eventId)
     const trace = state.traces.find(item => item.id === state.traceId)
     if (!event && !trace) {
@@ -114,7 +96,7 @@ export function evidenceDock(body, api, act) {
       return
     }
     const controls = el('div', 'run-controls',
-      state.traces.length ? picker('Imported trace', [['', 'Select trace'], ...state.traces.map(item => [item.id, item.title])],
+      state.traces.length ? picker('Recorded run', [['', 'Select run'], ...state.traces.map(item => [item.id, item.title])],
         event ? '' : trace?.id, id => act('trace', { id })) : null)
     if (event) {
       const { kind, path, method, status, control, error } = event
@@ -126,17 +108,30 @@ export function evidenceDock(body, api, act) {
       return
     }
     const step = trace.steps[state.step]
+    const status = trace.status === 'recording' ? 'Recording' : trace.status === 'incomplete' ? 'Incomplete' : trace.outcome
+    const anchor = trace.browserAction ? el('span', 'muted trace-action', trace.browserAction.label + ' · ' + trace.browserAction.path) : null
+    if (!step) {
+      viewport.append(el('article', 'run-body', controls, anchor, el('p', 'muted', status ?? 'Waiting for steps…')))
+      return
+    }
+    const slider = el('input', 'trace-scrub')
+    Object.assign(slider, { type: 'range', min: 0, max: trace.steps.length - 1, value: state.step })
+    slider.setAttribute('aria-label', 'Scrub trace')
+    slider.onchange = () => act('step', { index: Number(slider.value) })
     const navigation = el('div', 'toolbar trace-nav',
       button('Previous step', () => act('step', { index: state.step - 1 }), { icon: 'back', only: true, disabled: state.step === 0 }),
+      button(state.playing ? 'Pause trace' : 'Play trace', () => act('play'),
+        { icon: state.playing ? 'pause' : 'play', only: true, disabled: trace.status === 'recording' }),
       picker('Trace step', trace.steps.map((item, index) => [String(index), (index + 1) + '. ' + item.label]),
         String(state.step), index => act('step', { index: Number(index) })),
       button('Next step', () => act('step', { index: state.step + 1 }), { icon: 'arrow', only: true, disabled: state.step === trace.steps.length - 1 }))
-    const labels = { observed: 'Reported observation', inferred: 'Source inferred', hypothetical: 'Hypothetical' }
-    viewport.append(el('article', 'run-body', controls, el('span', 'badge ' + trace.provenance, labels[trace.provenance]),
-      navigation, el('h3', '', step.label), step.detail ? el('p', 'muted', step.detail) : null,
-      step.source ? button(step.source.path + ':' + step.source.start, () => act('evidence', { tab: 'source' }),
-        { icon: 'evidence' }) : null,
-      el('div', 'payload-grid', payload('Input', step.input), payload('Output', step.output)), diffTable(step)))
+    const changed = diffValues(step.before, step.after)
+    viewport.append(el('article', 'run-body', controls,
+      el('div', 'run-provenance', el('span', 'badge ' + trace.provenance, provenanceLabels[trace.provenance]), status ?? '', anchor),
+      navigation, slider, el('h3', '', step.label), step.detail ? el('p', 'muted', step.detail) : null,
+      step.source ? sourceChip(step.source, () => act('evidence', { tab: 'source' })) : null,
+      el('div', 'payload-grid', payload('Input', step.input), payload('Output', step.output)),
+      changed.length ? diffTable(changed) : step.before !== undefined ? el('p', 'muted', 'State unchanged.') : null))
   }
   return { render }
 }

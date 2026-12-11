@@ -409,3 +409,30 @@ h1, h2, h3, p { margin: 0; }
 }
 .browser-step { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--browser-step-ink); background: var(--browser-step-bg); }
 .map-node.dim.selected { opacity: 1; }
+
+.trace-scrub { width: 100%; padding: 0; accent-color: var(--violet); }
+.run-provenance { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; }
+.trace-action { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compare-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.compare-heading, .compare-case {
+  min-width: 0; display: grid; align-content: start; gap: 5px; border: 1px solid var(--line);
+  border-radius: 7px; padding: 8px; background: var(--toolbar); overflow-wrap: anywhere;
+}
+.compare-heading .select { max-width: 100%; }
+.compare-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; }
+.condition-summary { color: var(--muted); font-size: 11px; }
+.compare-alignment { border: 1px solid var(--line); border-radius: 7px; overflow: auto; max-height: 235px; }
+.compare-row {
+  min-height: 30px; width: 100%; display: grid; grid-template-columns: 1fr minmax(70px, auto) 1fr;
+  text-align: start; white-space: normal; padding: 5px 8px; border-radius: 0; font-size: 11px;
+}
+.compare-row + .compare-row { border-top-color: var(--line); }
+.compare-row.active { background: var(--event-active); }
+.alignment-indicator { color: var(--muted); font-size: 10px; text-align: center; }
+.compare-row.diverged .alignment-indicator { color: var(--hypothetical-ink); background: var(--hypothetical-bg); border-radius: 4px; padding: 2px 4px; }
+.replay-preview { display: flex; flex: 1; flex-direction: column; overflow: auto; min-width: 0; }
+.replay-banner { flex: 0 0 auto; }
+.checkpoint { margin: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--surface); }
+.checkpoint dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 7px 0; }
+.checkpoint dt { color: var(--muted); }
+.checkpoint dd { margin: 0; overflow-wrap: anywhere; }

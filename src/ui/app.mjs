@@ -100,7 +100,7 @@ function launcher(experiments) {
 
 const config = {
   map: { label: 'System map', description: 'Source-backed paths', create: mapDock,
-    key: state => [state.mapId, state.maps.length, state.focus, state.scope, state.nodeId, state.relation, state.eventId, state.capture, state.events[0]?.id] },
+    key: state => [state.mapId, state.maps.length, state.maps.find(map => map.id === state.mapId)?.nodes.length, state.focus, state.scope, state.nodeId, state.relation, state.eventId, state.capture, state.events[0]?.id] },
   chat: { label: 'Codex', description: 'Repository chat', create: (body, act) => chatDock(body, act, {
       open: href => api.openLink(href).catch(report),
       copy: value => api.copyText(value).catch(report),
@@ -108,9 +108,11 @@ const config = {
     }),
     key: state => [state.messages, state.status, state.codex] },
   evidence: { label: 'Evidence', description: 'Source, diffs, and runs', create: (body, act) => evidenceDock(body, api, act),
-    key: state => [state.evidence, state.source, state.directory, state.traceId, state.step, state.eventId, state.traces.length] },
+    key: state => [state.evidence, state.source, state.directory, state.traceId, state.step, state.eventId,
+      state.traces.map(trace => [trace.id, trace.status, trace.steps.length]), state.comparison, state.playing, state.replay] },
   preview: { label: 'App preview', description: 'Local application', create: (body, act) => previewDock(body, api, act),
-    key: state => [state.preview, state.capture, state.eventId, state.events[0]?.id, state.events.length] },
+    key: state => [state.preview, state.capture, state.eventId, state.events[0]?.id, state.events.length,
+      state.traces.map(trace => [trace.id, trace.status, trace.steps.length]), state.traceId, state.step, state.replay] },
 }
 
 function workspace(initial, solo) {

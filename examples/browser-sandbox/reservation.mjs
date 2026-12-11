@@ -3,29 +3,39 @@ const source = (start, end) => ({ path, start, end })
 
 export const initialStock = 6
 
-export function reserve(rawQuantity, available) {
+export function reserve(rawQuantity, available, onStep = () => {}) {
+  const steps = []
+  const record = step => {
+    steps.push(step)
+    onStep(step)
+  }
   const quantity = typeof rawQuantity === 'string' && /^\d{1,2}$/.test(rawQuantity.trim()) ? Number(rawQuantity) : NaN
   const valid = Number.isInteger(quantity) && quantity > 0
-  const steps = [{
+  record({
+    key: 'parse',
     label: 'Parse order input',
-    source: source(7, 8),
+    source: source(12, 13),
     input: { quantity: rawQuantity },
     output: { quantity: valid ? quantity : null, valid },
-  }]
+  })
 
   const code = !valid ? 'INVALID_QUANTITY' : quantity > available ? 'INSUFFICIENT_STOCK' : 'RESERVED'
   const accepted = code === 'RESERVED'
-  steps.push({
+  record({
+    key: 'stock-check',
     label: 'Decide whether to reserve stock',
-    source: source(16, 17),
+    detail: 'A valid quantity is accepted when it is at most the available stock.',
+    branch: code,
+    source: source(22, 23),
     input: { quantity: valid ? quantity : null, available },
     output: { accepted, code },
   })
 
   const remaining = accepted ? available - quantity : available
-  steps.push({
+  record({
+    key: accepted ? 'write' : 'reject',
     label: accepted ? 'Apply reservation' : 'Return without changing stock',
-    source: source(25, 25),
+    source: source(34, 34),
     input: { accepted, requested: valid ? quantity : null },
     output: { remaining },
     before: { available },
@@ -33,6 +43,7 @@ export function reserve(rawQuantity, available) {
   })
 
   return { remaining, accepted, code, trace: {
-    version: 1, title: 'Reserve inventory · ' + code, provenance: 'observed', steps,
+    version: 1, title: 'Reserve ' + rawQuantity, operation: 'reserve-inventory', seed: 'available=' + available,
+    outcome: code, provenance: 'observed', steps,
   } }
 }

@@ -4,10 +4,11 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { localRepository, importRepository, readSource, readChanges, createExperiment, listExperiments, loadExperiment, resolveReference } from './repository.mjs'
-import { createInvestigation, selectMap, selectStep, validateMap, validateTrace, panels } from './investigation.mjs'
+import { localRepository, importRepository, readSource, readChanges, createExperiment, listExperiments, loadExperiment, resolveReference, openWorkspaceFile } from './repository.mjs'
+import { createInvestigation, selectMap, validateMap, validateTrace, panels } from './investigation.mjs'
 import { linkDestination } from './references.mjs'
 import { Codex } from './codex.mjs'
+import { RunRecorder } from './run-recorder.mjs'
 import { LocalPreview, registerInteractions } from './preview.mjs'
 
 app.setName('Runfacet')
@@ -107,13 +108,15 @@ function openProject(repo) {
   }
   const state = createInvestigation(repo)
   const project = { repo, state, docks: new Map(), codex: new Codex(), closed: false }
-  project.preview = new LocalPreview(state, () => broadcast(project))
+  project.traces = new RunRecorder(state, join(app.getPath('userData'), 'investigations'), () => broadcast(project))
+  project.preview = new LocalPreview(state, () => broadcast(project), project.traces)
   project.window = createWindow(repo.title + ' · Runfacet', 1490, 950, project)
   projects.set(repo.id, project)
   project.window.once('closed', () => {
     project.closed = true
     projects.delete(repo.id)
     project.codex.close()
+    project.traces.close()
     project.preview.close()
     for (const dock of project.docks.values()) dock.close()
     if (repo.managed) void cleanImport(repo.root)
@@ -276,8 +279,19 @@ async function ask(project, text, aboutEvent) {
         state.maps = [...state.maps, map].slice(-36)
         message.mapIds.push(map.id)
         selectMap(state, map.id)
+        project.traces.save()
         broadcast(project)
         return 'Opened a source-backed map with ' + map.nodes.length + ' nodes.'
+      }
+      if (tool === 'import_experiment_trace' && repo.kind === 'experiment') {
+        const raw = await openWorkspaceFile(repo, arguments_?.path, 400_000)
+        const trace = await validateTrace(repo, JSON.parse(raw))
+        project.traces.publish(trace, true)
+        const previous = state.traces.findLast(item => item.id !== trace.id && item.status === 'complete' &&
+          item.operation && item.operation === trace.operation && item.seed && item.seed === trace.seed)
+        if (previous) project.traces.compare(previous.id, trace.id)
+        broadcast(project)
+        return 'Opened trace ' + trace.title + ' (' + trace.steps.length + ' steps).'
       }
       if (tool === 'show_source') {
         const source = await readSource(repo, arguments_)
@@ -307,9 +321,7 @@ async function importTrace(project, window) {
   if ((await stat(path)).size > 512_000) throw new Error('Import a trace under 512 KB.')
   const data = JSON.parse(await readFile(path, 'utf8'))
   const trace = await validateTrace(project.repo, data)
-  project.state.traces = [...project.state.traces, trace].slice(-8)
-  project.state.traceId = trace.id
-  selectStep(project.state, 0)
+  project.traces.publish(trace, true)
 }
 
 async function action(sender, request) {
@@ -319,7 +331,7 @@ async function action(sender, request) {
   switch (request?.name) {
     case 'dock': toggleDock(project, request.panel); break
     case 'focus-dock': project.docks.get(request.panel)?.focus(); break
-    case 'map': selectMap(state, request.id); break
+    case 'map': selectMap(state, request.id); project.traces.save(); break
     case 'scope': {
       const node = map?.nodes.find(item => item.id === request.id)
       state.scope = node?.id ?? null
@@ -336,7 +348,16 @@ async function action(sender, request) {
       break
     }
     case 'focus': state.focus = request.clear ? [] : map?.focus ?? []; break
-    case 'evidence': if (['source', 'changes', 'run'].includes(request.tab)) state.evidence = request.tab; break
+    case 'evidence':
+      if (['source', 'changes', 'run', 'compare'].includes(request.tab)) {
+        if (request.tab === 'compare') {
+          project.traces.pause()
+          state.replay = false
+          project.traces.showComparison()
+        }
+        state.evidence = request.tab
+      }
+      break
     case 'open-source': {
       const source = await readSource(project.repo, request.reference)
       Object.assign(state, { source: { path: source.path, start: source.first, end: source.last }, directory: null, evidence: 'source', nodeId: null })
@@ -362,19 +383,30 @@ async function action(sender, request) {
       break
     case 'reload': project.preview.reload(); break
     case 'disconnect': project.preview.close(); break
-    case 'capture': state.capture = Boolean(state.preview && !state.capture); break
-    case 'event':
-      if (state.events.some(event => event.id === request.id)) Object.assign(state, { eventId: request.id, evidence: 'run' })
+    case 'capture':
+      state.capture = Boolean(state.preview && !state.capture)
+      if (!state.capture) project.traces.endCapture()
       break
-    case 'clear-events': Object.assign(state, { events: [], eventId: null }); break
-    case 'import': await importTrace(project, sender.window); break
-    case 'trace':
-      if (state.traces.some(trace => trace.id === request.id)) {
-        state.traceId = request.id
-        selectStep(state, 0)
+    case 'event': {
+      const event = state.events.find(item => item.id === request.id)
+      const linked = event?.actionId && state.traces.findLast(trace => trace.browserAction?.id === event.actionId)
+      if (linked) project.traces.open(linked.id)
+      else if (event) {
+        project.traces.pause()
+        Object.assign(state, { eventId: request.id, replay: false, evidence: 'run' })
       }
       break
-    case 'step': selectStep(state, request.index); break
+    }
+    case 'clear-events': Object.assign(state, { events: [], eventId: null }); break
+    case 'import': await importTrace(project, sender.window); break
+    case 'trace': project.traces.open(request.id); break
+    case 'step': project.traces.seek(request.index); break
+    case 'play': project.traces.togglePlayback(); break
+    case 'replay':
+      project.traces.pause()
+      state.replay = Boolean(request.active && state.traces.some(trace => trace.id === state.traceId && trace.steps[state.step]))
+      break
+    case 'compare': project.traces.compare(request.left, request.right, request.row, request.side); break
     default: throw new Error('Unknown workspace action.')
   }
   broadcast(project)

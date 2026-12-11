@@ -22,7 +22,13 @@ export function registerInteractions() {
     const control = payload.control.slice(0, 25)
     const label = typeof payload.label === 'string' ? payload.label.trim().slice(0, 92) : ''
     guest.record({ kind: payload.kind, label: label || (payload.kind === 'change' ? 'Changed ' : 'Clicked ') + control,
-      path: new URL(event.senderFrame.url).pathname, control })
+      path: new URL(event.senderFrame.url).pathname, control,
+      actionId: typeof payload.actionId === 'string' ? payload.actionId.slice(0, 85) : null })
+  })
+  ipcMain.on('runfacet:trace', (event, id, packet, actionId) => {
+    const guest = guests.get(event.sender.id)
+    if (!guest || event.senderFrame !== event.sender.mainFrame || !guest.allows(event.senderFrame.url)) return
+    guest.receiveTrace(id, packet, actionId)
   })
 }
 
@@ -33,10 +39,12 @@ export class LocalPreview {
   #session
   #state
   #emit
+  #traces
 
-  constructor(state, emit) {
+  constructor(state, emit, traces) {
     this.#state = state
     this.#emit = emit
+    this.#traces = traces
   }
 
   allows(value) {
@@ -47,11 +55,18 @@ export class LocalPreview {
     if (!this.#state.capture || !this.#state.preview) return
     const entry = { ...data, id: randomUUID(), at: Date.now() }
     this.#state.events = [entry, ...this.#state.events].slice(0, 180)
-    if (!this.#state.events.some(event => event.id === this.#state.eventId) || data.kind !== 'http') {
+    if (this.#state.evidence !== 'compare' && !this.#state.replay &&
+        (data.kind !== 'http' || (!this.#state.eventId && !this.#state.traceId))) {
       this.#state.eventId = entry.id
       this.#state.evidence = 'run'
     }
     this.#emit()
+  }
+
+  receiveTrace(id, packet, actionId) {
+    if (!this.#state.capture || !this.#state.preview) return
+    const action = actionId ? this.#state.events.find(event => event.actionId === actionId) : null
+    this.#traces.receive(id, packet, action ? { id: actionId, label: action.label, path: action.path } : undefined)
   }
 
   async attach(input) {
@@ -109,9 +124,10 @@ export class LocalPreview {
     this.#view.setBounds(rect)
   }
 
-  reload() { this.#view?.webContents.reload() }
+  reload() { this.#traces.endCapture(); this.#view?.webContents.reload() }
 
   close() {
+    this.#traces.endCapture()
     if (this.#view) {
       if (this.#window && !this.#window.isDestroyed()) this.#window.contentView.removeChildView(this.#view)
       this.#view.webContents.close()
