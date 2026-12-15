@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { initialStock, reserve } from './reservation.mjs'
 
 const page = await readFile(new URL('index.html', import.meta.url))
+const inventory = await readFile(new URL('inventory.mjs', import.meta.url))
 const traces = await mkdtemp(join(tmpdir(), 'runfacet-reservations-'))
 let available = initialStock
 let number = 0
@@ -23,6 +24,11 @@ const server = createServer(async (request, response) => {
   if (request.method === 'GET' && request.url === '/') {
     response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
     response.end(page)
+    return
+  }
+  if (request.method === 'GET' && request.url === '/inventory.mjs') {
+    response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' })
+    response.end(inventory)
     return
   }
   if (request.method === 'GET' && request.url === '/stock') {

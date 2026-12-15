@@ -1,0 +1,53 @@
+#control-hint {
+  position: fixed; inset: auto; margin: 0; width: max-content; max-width: min(310px, 100vw - 16px);
+  background: light-dark(#22232a, #f0f0f4); color: light-dark(white, #1e1e24);
+  border: 1px solid light-dark(#0001, #fff3); border-radius: 8px; padding: 5px 9px;
+  box-shadow: 0 3px 14px #0002, 0 1px 3px #0002; overflow: visible; overflow-wrap: anywhere;
+  font-size: 12px; font-weight: 510; line-height: 1.4; white-space: pre-line; pointer-events: auto;
+}
+#control-hint kbd { font: inherit; margin-left: 9px; opacity: .73; white-space: nowrap; }
+/* Bridge the gap so the pointer can move onto the hint. */
+#control-hint::after { content: ''; position: absolute; inset-inline: 0; height: 8px; }
+#control-hint[data-side=above]::after { top: 100%; }
+#control-hint[data-side=below]::after { bottom: 100%; }
+.composer-tools .option-picker[aria-expanded=true] { background: var(--selection); }
+.chat-body .option-picker[aria-expanded=true] svg { transform: rotate(180deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root { --settle: cubic-bezier(.2,.75,.25,1); }
+  #control-hint:popover-open { animation: hint-in 125ms var(--settle); }
+  .glass-menu:popover-open:not(.completion), .chat-dialog[open] { animation: panel-in 170ms var(--settle); }
+  .chat-dialog[open]::backdrop { animation: fade-in 150ms ease-out; }
+  .welcome, .arriving, .queued > div, .jump { animation: arrive 260ms var(--settle); }
+  .arriving > .message-actions { animation: fade-in 160ms ease-out; }
+  .message-activity summary > svg, .option-picker svg { transition: transform 200ms var(--settle); }
+  .message-activity::details-content {
+    interpolate-size: allow-keywords;
+    block-size: 0; opacity: 0; overflow: clip;
+    transition: block-size 210ms var(--settle), opacity 160ms ease-out, content-visibility 210ms allow-discrete;
+  }
+  .message-activity[open]::details-content { block-size: auto; opacity: 1; }
+  .live .activity-icon svg { animation: arrive 190ms var(--settle); }
+  .composer { transition: border-color 175ms, box-shadow 175ms; }
+  .composer:focus-within { box-shadow: var(--glint), var(--depth), 0 0 0 2px color-mix(in srgb, var(--action) 8%, transparent); }
+  :is(.message-actions,.composer-tools,.markdown-code-header,.chat-tools) button {
+    transition: background-color 130ms, color 130ms, scale 145ms var(--settle), filter 145ms;
+  }
+  :is(.message-actions,.composer-tools,.markdown-code-header,.chat-tools) button:active:not(:disabled) { scale: .93; }
+  .composer-tools :is(.primary,.stop):not(:disabled) { animation: pop 220ms var(--settle); }
+  button.copied svg { animation: pop 240ms var(--settle); }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  /* A short light pass, followed by a long rest. The text never shifts. */
+  .live .activity-label {
+    background: linear-gradient(105deg, var(--muted) 39%, var(--ink) 50%, var(--muted) 61%) 100% 0 / 240% 100%;
+    background-clip: text; color: transparent;
+    animation: thinking 3s linear infinite;
+  }
+}
+@keyframes thinking { 0%, 7% { background-position: 100% 0; } 33%, 100% { background-position: 0% 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes arrive { from { opacity: 0; translate: 0 6px; } }
+@keyframes panel-in { from { opacity: 0; scale: .98; translate: 0 3px; } }
+@keyframes hint-in { from { opacity: 0; scale: .965; } }
+@keyframes pop { from { scale: .8; } 65% { scale: 1.075; } }

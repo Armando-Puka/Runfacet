@@ -1,0 +1,53 @@
+.watch-bar, .watch-legend, .watch-legend span, .watch-phase {
+  display: flex; gap: 6px; align-items: center;
+}
+.watch-bar { width: 100%; min-width: min(100%, 370px); }
+.watch-bar > strong {
+  font-weight: 540; letter-spacing: -.01em; min-width: 4em; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis;
+}
+.watch-bar button { font-size: 12px; font-variant-numeric: tabular-nums; flex: none; padding-inline: 6px; }
+.watch-bar button svg { width: 15px; }
+.watch-phase { flex: none; color: var(--teal); font-weight: 590; gap: 7px; margin-right: 5px; }
+.watch-phase.paused, .watch-missing { color: var(--amber); }
+.watch-phase::before, .watch-calls::before, .watch-reports::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+}
+.watch-phase:not(.paused)::before {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--teal) 13%, transparent);
+}
+.watch-legend {
+  padding: 10px 14px; font-size: 12px; flex-wrap: wrap; gap: 8px 16px;
+  font-variant-numeric: tabular-nums; color: var(--muted);
+}
+.watch-legend svg { width: 16px; height: 16px; }
+.watch-calls, .map-description .watch-summary { color: var(--teal); }
+.watch-reports { color: var(--violet); }
+.watch-empty h3 { font-size: 20px; margin: 18px 0 6px; letter-spacing: -.025em; font-weight: 570; }
+.watch-empty > p { color: var(--muted); font-size: 14px; max-width: 335px; margin: 0; line-height: 1.5; }
+.watch-signal {
+  display: grid; place-items: center; width: 66px; height: 66px; border-radius: 22px; color: var(--teal);
+  border: 1px solid color-mix(in srgb, var(--teal) 27%, transparent);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--teal) 16%, var(--node)), var(--node));
+  box-shadow: var(--glint), 0 7px 36px color-mix(in srgb, var(--teal) 16%, transparent);
+}
+.watch-signal svg { width: 34px; height: 34px; stroke-width: 1.6; }
+.map-body.watching .map-node.function { --accent: var(--teal); }
+.map-body.watching .map-node.reported { --accent: var(--violet); }
+.watching .function-export { display: none; }
+.watching .node-select { border-color: color-mix(in srgb, var(--accent) 56%, var(--panel-line)); }
+.watching .node-select:hover { border-color: var(--accent); }
+.watch-hit {
+  flex: none; font: 600 12px/1.2 var(--mono); letter-spacing: -.025em; padding: 3px 7px; border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+@container (width < 475px) {
+  .watch-bar { gap: 3px; }
+  .watch-bar > button:has(span) svg, .watch-bar > button:not(:has(span)):not([aria-label]) svg { display: none; }
+  .watch-legend { gap: 5px 10px; font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .watch-empty.waiting > * { animation: wait-for-activity .16s .25s both; }
+  @keyframes wait-for-activity { from { opacity: 0; } to { opacity: 1; } }
+}

@@ -1,10 +1,47 @@
+# Dependencies and generated artifacts
 node_modules/
 out/
 dist/
 coverage/
+*.tsbuildinfo
+*.tgz
+
+# Local configuration, credentials and profiles
 .env
 .env.*
-*.log
-.DS_Store
+!.env.example
+.npmrc
+*.key
+*.pem
+*.p12
+*.pfx
+.codex/
+.runfacet/
+/userData/
+/profiles/
+/checkouts/
+/experiments/
+/investigations/
+/chats/
+/workspaces.json
+/appearance.json
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
 
+# Local captures and diagnostics
+/video/
+/recordings/
+/screenshots/
+/test-results/
+*.log
+*.har
+*.heapsnapshot
+*.cpuprofile
+*.mov
+*.mp4
+*.webm
+
+.DS_Store
 .idea/
