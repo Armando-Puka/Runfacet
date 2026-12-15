@@ -4,9 +4,9 @@ import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { localRepository, parsePullRequest, parseRemote, readChanges, readSource, createExperiment, listExperiments, loadExperiment, resolveReference } from '../src/repository.mjs'
-import { linkDestination } from '../src/references.mjs'
-import { createInvestigation, selectMap, selectStep, validateMap, validateTrace } from '../src/investigation.mjs'
+import { findSources, localRepository, parsePullRequest, parseRemote, readChanges, readSource, createExperiment, listExperiments, loadExperiment, resolveReference } from '../dist/main/repository.js'
+import { linkDestination } from '../dist/shared/references.js'
+import { createInvestigation, selectMap, selectStep, validateMap, validateTrace } from '../dist/main/runs/investigation.js'
 
 async function fixture(t) {
   const path = await mkdtemp(join(tmpdir(), 'runfacet-test-'))
@@ -78,7 +78,7 @@ test('validates map evidence, restores saved investigations, and links trace ste
   state.traceId = trace.id
   selectStep(state, 0)
   assert.equal(state.nodeId, 'place')
-  assert.equal(state.evidence, 'run')
+  assert.equal(state.evidence, 'source')
   assert.deepEqual(state.source, source)
   await assert.rejects(validateTrace(repo, { version: 1, title: 'Wrong revision',
     provenance: 'observed', revision: 'different', steps: [{ label: 'Trace' }] }))
@@ -112,4 +112,15 @@ test('creates and reopens a separate writable experiment from the committed tree
   assert.equal(await readFile(join(path, 'src/order.js'), 'utf8'), 'export const dirty = true\n')
   assert.deepEqual((await listExperiments(experiments)).map(item => item.id), [experiment.id])
   assert.equal((await loadExperiment(experiments, experiment.id)).root, experiment.root)
+})
+
+
+test('file completion respects Git ignores, includes new files and skips restricted paths', async t => {
+  const { repo, path } = await fixture(t)
+  await writeFile(join(path, '.gitignore'), 'build/\n')
+  await mkdir(join(path, 'build'))
+  await writeFile(join(path, 'build/order.js'), '')
+  await writeFile(join(path, 'order.md'), '')
+  await writeFile(join(path, '.env.order'), '')
+  assert.deepEqual(await findSources(repo, 'ORDER'), ['order.md', 'src/order.js'])
 })

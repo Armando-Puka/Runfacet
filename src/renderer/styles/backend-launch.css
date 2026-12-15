@@ -1,0 +1,54 @@
+.toolbar.backend-bar {
+  flex: none; gap: 10px; padding-block: 5px; font-size: 12px;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--teal) 5%, transparent), transparent 65%), var(--glass);
+}
+.backend-bar button { flex: none; min-height: 28px; }
+.backend-bar button svg { width: 15px; height: 15px; }
+.backend-bar .backend-open {
+  border-color: color-mix(in srgb, var(--teal) 21%, transparent); color: var(--teal); font-weight: 550;
+  background: color-mix(in srgb, var(--teal) 8%, transparent); box-shadow: var(--glint);
+}
+.backend-bar .backend-open:enabled:hover { background: color-mix(in srgb, var(--teal) 16%, transparent); }
+.backend-state { display: inline-flex; flex: none; align-items: center; gap: 7px; font-weight: 560; color: var(--amber); }
+.backend-state.running { color: var(--teal); }
+.backend-state i {
+  width: 7px; height: 7px; background: currentColor; border-radius: 50%;
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 12%, transparent);
+}
+.backend-hint, .backend-origin { color: var(--muted); }
+.backend-entry, .backend-error { flex: 1; min-width: 0; }
+.backend-entry, .backend-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.backend-entry { direction: rtl; text-align: left; }
+.backend-error { color: var(--error); overflow-wrap: anywhere; }
+.backend-stop:hover { color: var(--removed-ink); background: var(--removed-bg); }
+.backend-stop svg { fill: currentColor; }
+@container (max-width: 525px) {
+  .backend-origin { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .backend-state.starting i { animation: backend-pulse 850ms ease-in-out infinite alternate; }
+  @keyframes backend-pulse { to { opacity: .42; scale: .8; } }
+}
+
+.backend-dialog header > svg { color: var(--teal); }
+.backend-guide, .backend-warning, .backend-keep { font-size: 13px; color: var(--muted); }
+.backend-search { display: flex; align-items: center; position: relative; margin-top: 14px; }
+.backend-search svg { position: absolute; left: 12px; color: var(--muted); pointer-events: none; }
+.backend-dialog .backend-search input { padding-left: 37px; border-color: var(--line); }
+.backend-files { height: round(down, clamp(114px, 28vh, 228px), 38px); overflow: auto; margin-block: 7px 12px; }
+.backend-files p { padding: 10px; }
+.backend-files label, .backend-keep { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.backend-files label { padding: 9px 11px; border-radius: 9px; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+.backend-files label:hover { background: var(--hover); }
+.backend-files label:has(:checked) { color: var(--teal); background: color-mix(in srgb, var(--teal) 11%, transparent); }
+.backend-files label:has(:focus-visible) { outline: 2px solid var(--teal); outline-offset: -2px; }
+.backend-dialog input:is([type=radio],[type=checkbox]) {
+  width: 15px; height: 15px; margin: 0; padding: 0; flex: none; accent-color: var(--teal); cursor: pointer;
+}
+.backend-keep { margin: 12px 2px; color: var(--ink); }
+.backend-warning {
+  display: flex; gap: 9px; padding: 11px 12px; border-radius: 11px; color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 8%, transparent);
+}
+.backend-warning svg { flex: none; margin-top: 1px; }
+.backend-dialog footer button { min-height: 35px; }

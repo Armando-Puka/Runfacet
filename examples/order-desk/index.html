@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order desk</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --ink: light-dark(#212522, #f6f5ef);
+      --muted: light-dark(#5e645e, #b3b7b4);
+      --line: light-dark(#282c251d, #ffffff23);
+      --green: light-dark(#146b50, #8bddba);
+      --red: light-dark(#ac3626, #ff9e88);
+      font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: light-dark(#f6f5f1, #181918);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100svh; display: grid; place-items: center;
+      padding: clamp(14px, 5vw, 32px);
+      background: radial-gradient(70% 50% at 50% 35%, light-dark(#ffe5ce, #50372288), transparent);
+    }
+    main { width: min(100%, 392px); }
+    header, h1, button, .line, label { display: flex; align-items: center; gap: 8px; }
+    header, .line { justify-content: space-between; }
+    header { margin-bottom: 12px; }
+    h1 { font-size: 16px; letter-spacing: -.035em; }
+    h1, h2, p { margin: 0; }
+    h2, #price { font-size: clamp(20px, 6vw, 25px); letter-spacing: -.04em; font-weight: 620; }
+    .symbol { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+    h1 .symbol { width: 21px; height: 21px; }
+    button, select { font: inherit; color: inherit; border-radius: 10px; cursor: pointer; }
+    button { border: 0; font-weight: 560; justify-content: center; background: transparent; }
+    :disabled { opacity: .52; cursor: default; }
+    :focus-visible { outline: 3px solid #5485d4; outline-offset: 3px; }
+    #restock { min-height: 36px; padding: 0 9px; font-size: 13px; color: var(--muted); }
+    #restock:enabled:hover { background: var(--line); color: var(--ink); }
+    form {
+      overflow: hidden; border-radius: 22px; border: 1px solid var(--line);
+      background: light-dark(#ffffffcc, #262826d9); backdrop-filter: blur(16px);
+      box-shadow: 0 14px 36px #20170a0a, 0 1px 3px #20170a0b;
+    }
+    .studio {
+      background: radial-gradient(ellipse at 50% 78%, #ffe3a6a8, transparent 59%),
+        linear-gradient(135deg, #f8eee4, #dcc7b6);
+    }
+    .studio svg { display: block; width: 100%; height: clamp(114px, min(54vw, 35svh), 222px); }
+    .details { padding: clamp(14px, 5vw, 22px); }
+    .finish { color: var(--muted); font-size: 13px; }
+    .stock-line { margin: 17px 0; padding-top: 15px; border-top: 1px solid var(--line); }
+    #stock { color: var(--green); font-size: 13px; font-weight: 550; }
+    #stock::before { content: ""; display: inline-block; height: 7px; width: 7px; margin: 0 7px 1px 0; background: currentColor; border-radius: 50%; }
+    label { font-size: 13px; color: var(--muted); }
+    select { padding: 5px 8px; min-width: 58px; color: var(--ink); font-weight: 550; background: transparent; border: 1px solid var(--line); }
+    #place-order { width: 100%; height: 45px; background: var(--ink); color: light-dark(white, #181918); }
+    #place-order:enabled:hover { background: light-dark(#34483d, #deeee3); }
+    #receipt { margin-top: 13px; min-height: 20px; font-size: 13px; text-align: center; color: var(--muted); }
+    #receipt.success { color: var(--green); font-weight: 570; }
+    #receipt.error, #stock.empty { color: var(--red); }
+    @media (max-height: 500px) {
+      body { padding-block: 10px; }
+      .studio svg { height: clamp(92px, 29svh, 145px); }
+      .stock-line { margin: 12px 0; padding-top: 10px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      button { transition: background .2s, transform .16s; }
+      button:enabled:active { transform: scale(.98); }
+      #receipt.success { animation: received .3s ease-out; }
+      @keyframes received { from { opacity: .2; transform: translateY(4px); } }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>
+        <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5v4"/></svg>
+        Order desk
+      </h1>
+      <button id="restock" type="button" disabled>
+        <svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.4 10a8 8 0 1 1 1.1 6.3"/></svg>
+        Restock
+      </button>
+    </header>
+    <form>
+      <div class="studio">
+        <svg role="img" aria-label="Amber dome lamp casting a warm pool of light" viewBox="0 0 380 222">
+          <defs>
+            <linearGradient id="lacquer">
+              <stop stop-color="#84320f"/><stop offset=".13" stop-color="#df5e1c"/>
+              <stop offset=".32" stop-color="#ffac58"/><stop offset=".6" stop-color="#ef6013"/>
+              <stop offset=".94" stop-color="#9b2f08"/><stop offset="1" stop-color="#d95814"/>
+            </linearGradient>
+            <radialGradient id="dome" cx=".34" cy=".2" r=".74">
+              <stop stop-color="#ffd29b"/><stop offset=".32" stop-color="#ff9943"/>
+              <stop offset=".77" stop-color="#ed5918"/><stop offset="1" stop-color="#b3390b"/>
+            </radialGradient>
+            <radialGradient id="glow">
+              <stop stop-color="#ffffe0"/><stop offset=".56" stop-color="#ffecb6" stop-opacity=".8"/>
+              <stop offset="1" stop-color="#ffdc90" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="shade">
+              <stop stop-color="#5b2912" stop-opacity=".75"/><stop offset="1" stop-color="#733413" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="190" cy="178" rx="188" ry="43" fill="url(#glow)"/>
+          <ellipse cx="208" cy="188" rx="82" ry="14" fill="url(#shade)"/>
+          <ellipse cx="190" cy="183" rx="45" ry="8" fill="#893310"/>
+          <path fill="url(#lacquer)" d="M145 177h90v5a45 8 0 0 1-90 0z"/>
+          <ellipse cx="190" cy="177" rx="45" ry="8" fill="url(#dome)"/>
+          <path d="M177 99h26v48q0 18 16 28a29 5 0 0 1-58 0q16-10 16-28z" fill="url(#lacquer)"/>
+          <ellipse cx="190" cy="105" rx="120" ry="61" fill="url(#glow)"/>
+          <path d="M111 104a79 79 0 1 1 158 0v6H111z" fill="url(#dome)"/>
+          <ellipse cx="190" cy="110" rx="79" ry="10" fill="#f87a26"/>
+          <ellipse cx="190" cy="110" rx="76" ry="8" fill="#fff6cb"/>
+          <ellipse cx="190" cy="110" rx="57" ry="5" fill="#fffdf4"/>
+          <path d="M126 77q10-26 36-37" stroke="#fff1d3" stroke-opacity=".57" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <circle cx="212" cy="173" r="2.4" fill="#873110"/>
+          <circle cx="212" cy="172" r="2" fill="#ffdd93"/>
+        </svg>
+      </div>
+      <div class="details">
+        <div class="line"><h2>Orbit lamp</h2><strong id="price"></strong></div>
+        <p class="finish">Amber · Portable LED</p>
+        <div class="line stock-line">
+          <span id="stock">Checking stock…</span>
+          <label>Quantity
+            <select id="quantity" disabled>
+              <option>1</option><option>2</option><option>3</option><option>4</option>
+              <option>5</option><option>6</option><option>7</option><option>8</option>
+            </select>
+          </label>
+        </div>
+        <button type="submit" id="place-order" disabled>
+          Place order
+          <svg aria-hidden="true" class="symbol" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </form>
+    <p id="receipt" role="status">Local demo · No payments</p>
+  </main>
+  <script type="module" src="/orders.mjs"></script>
+</body>
+</html>

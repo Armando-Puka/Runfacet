@@ -1,0 +1,38 @@
+.map-body .function, .map-dialog .function { --accent: var(--violet); }
+.map-body .function.other-file { --accent: var(--teal); }
+
+.map-node.module .node-drill {
+  color: var(--violet);
+  background: color-mix(in srgb, var(--violet) 10%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.map-node.module .node-drill:hover { background: color-mix(in srgb, var(--violet) 21%, transparent); }
+.map-node.module .node-drill svg:last-child { width: 11px; }
+
+.map-node :is(.node-role, .function-symbol) {
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.map-node .node-icon { flex: none; }
+.map-node.module:has(.node-drill) .node-head { padding-right: 65px; }
+.map-node:is(.module,.file) .node-role { font: 500 11px/1.3 var(--mono); }
+.map-node:is(.module,.file) .node-citation { direction: ltr; font: 12px/1.2 -apple-system, BlinkMacSystemFont, sans-serif; }
+.map-node.function .node-head { gap: 5px; white-space: nowrap; }
+.map-node.function .node-head > svg { width: 14px; height: 14px; flex: none; }
+.map-node:is(.function,.module,.file) .node-select > strong {
+  font-size: 16px;
+  letter-spacing: -.018em;
+  text-wrap: balance;
+}
+.function-export {
+  padding: 3px 6px;
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: -.025em;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.map-node.function .node-citation { display: flex; gap: 5px; align-items: center; }
+.function-line { flex: none; font-variant-numeric: tabular-nums; margin-left: auto; color: var(--muted); }
+.map-node.function.other-file .node-select { border-style: dashed; }
+.map-node.function.other-file .node-citation { color: var(--accent); }
+.map-node.function.other-file .node-citation svg { width: 13px; height: 13px; flex: none; }
+.connection .link-count { pointer-events: all; cursor: pointer; }

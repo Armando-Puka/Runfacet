@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100" role="img" aria-labelledby="name">
+  <title id="name">Runfacet — folded path</title>
+  <g id="ribbon">
+    <path id="loop" fill="#204DE2" d="M9 62V11Q9 7 13 7H62L90 35 64 61H38L56 41H60L49 30H32V62Q20.5 55 9 62Z"/>
+    <path id="top" fill="#416FFF" d="M10.2 8.2Q11.2 7 13 7H62L49 30H32Z"/>
+    <path id="turn" fill="#1235AA" d="M62 7 90 35 60 41 49 30Z"/>
+    <path id="return" fill="#2659FA" d="M90 35 64 61H38L56 41H60Z"/>
+    <path id="leg" fill="#153BBE" d="M38 61H64L93 91Q94 93 91 93H69Z"/>
+    <path id="facet" fill="#234EE2" d="M64 61 93 91Q94 93 91 93H69Z"/>
+  </g>
+  <circle id="trace-origin" cx="21" cy="80" r="13" fill="#2354EC"/>
+</svg>

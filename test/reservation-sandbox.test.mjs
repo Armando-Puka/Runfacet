@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { initialStock, reserve } from '../examples/browser-sandbox/reservation.mjs'
-import { validateTrace } from '../src/investigation.mjs'
+import { validateTrace } from '../dist/main/runs/investigation.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]$/, '')
 
